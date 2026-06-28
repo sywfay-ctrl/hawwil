@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>حوّل — محوّل الوحدات الشامل</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080C14;
+    --surface: #0E1420;
+    --card: #131926;
+    --border: #1E2A3A;
+    --accent: #00C2FF;
+    --accent2: #7B5CFA;
+    --accent3: #00E5A0;
+    --text: #EAF0FF;
+    --muted: #5A6A80;
+    --result-bg: #0A1828;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated background */
+  .bg-grid {
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,194,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,194,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .bg-glow {
+    position: fixed;
+    width: 600px;
+    height: 600px;
+    border-radius: 50%;
+    filter: blur(120px);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .glow-1 { background: rgba(0,194,255,0.06); top: -200px; right: -200px; }
+  .glow-2 { background: rgba(123,92,250,0.06); bottom: -200px; left: -200px; }
+
+  /* Header */
+  header {
+    position: relative;
+    z-index: 10;
+    text-align: center;
+    padding: 60px 20px 40px;
+  }
+
+  .logo-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(0,194,255,0.08);
+    border: 1px solid rgba(0,194,255,0.2);
+    border-radius: 100px;
+    padding: 6px 16px;
+    font-size: 13px;
+    color: var(--accent);
+    margin-bottom: 24px;
+    letter-spacing: 0.5px;
+  }
+
+  .logo-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  h1 {
+    font-size: clamp(40px, 8vw, 72px);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -2px;
+    background: linear-gradient(135deg, #EAF0FF 0%, #00C2FF 50%, #7B5CFA 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 16px;
+  }
+
+  .subtitle {
+    font-size: 18px;
+    color: var(--muted);
+    font-weight: 300;
+  }
+
+  /* Tab navigation */
+  .tabs-wrapper {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    justify-content: center;
+    padding: 0 20px 40px;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 6px;
+  }
+
+  .tab {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border-radius: 10px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    white-space: nowrap;
+  }
+
+  .tab:hover { color: var(--text); background: var(--border); }
+
+  .tab.active {
+    background: linear-gradient(135deg, rgba(0,194,255,0.15), rgba(123,92,250,0.15));
+    color: var(--text);
+    border: 1px solid rgba(0,194,255,0.25);
+  }
+
+  .tab-icon { font-size: 18px; }
+
+  /* Main converter */
+  .converter-wrapper {
+    position: relative;
+    z-index: 10;
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 0 20px 80px;
+  }
+
+  .converter-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 0 40px 80px rgba(0,0,0,0.4);
+  }
+
+  .card-header {
+    padding: 28px 32px 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .section-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .section-icon {
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    background: rgba(0,194,255,0.1);
+    border: 1px solid rgba(0,194,255,0.2);
+  }
+
+  /* Input area */
+  .input-area {
+    padding: 24px 32px;
+  }
+
+  .input-group {
+    margin-bottom: 20px;
+  }
+
+  label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .input-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  input[type="number"], select {
+    width: 100%;
+    background: var(--result-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 18px;
+    color: var(--text);
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    font-size: 16px;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    appearance: none;
+    -webkit-appearance: none;
+    direction: rtl;
+  }
+
+  input[type="number"]:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,194,255,0.1);
+  }
+
+  input[type="number"]::placeholder { color: var(--muted); }
+
+  select {
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235A6A80' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: left 14px center;
+    padding-left: 40px;
+  }
+
+  select option {
+    background: var(--card);
+    color: var(--text);
+  }
+
+  /* Swap button */
+  .swap-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 16px 0;
+  }
+
+  .swap-line {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .swap-btn {
+    width: 42px; height: 42px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--accent);
+    font-size: 18px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s ease;
+  }
+
+  .swap-btn:hover {
+    border-color: var(--accent);
+    background: rgba(0,194,255,0.1);
+    transform: rotate(180deg);
+  }
+
+  /* Result */
+  .result-area {
+    margin: 0 32px 32px;
+    background: linear-gradient(135deg, rgba(0,194,255,0.05), rgba(123,92,250,0.05));
+    border: 1px solid rgba(0,194,255,0.15);
+    border-radius: 16px;
+    padding: 24px;
+    text-align: center;
+    min-height: 100px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .result-area::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, rgba(0,194,255,0.04), transparent 70%);
+  }
+
+  .result-label {
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .result-number {
+    font-size: clamp(28px, 6vw, 48px);
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1.1;
+    transition: all 0.3s ease;
+  }
+
+  .result-unit {
+    font-size: 16px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  /* Loading state */
+  .loading-dots {
+    display: flex; gap: 6px; align-items: center;
+  }
+  .loading-dots span {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: bounce 1.2s ease-in-out infinite;
+  }
+  .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); opacity: 0.4; }
+    50% { transform: translateY(-8px); opacity: 1; }
+  }
+
+  /* Convert button */
+  .convert-btn {
+    width: 100%;
+    padding: 16px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none;
+    border-radius: 12px;
+    color: white;
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    margin: 0 32px 32px;
+    width: calc(100% - 64px);
+    display: block;
+    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .convert-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,0);
+    transition: background 0.2s ease;
+  }
+
+  .convert-btn:hover::before { background: rgba(255,255,255,0.08); }
+  .convert-btn:active { transform: scale(0.98); }
+
+  /* Currency status */
+  .rate-info {
+    font-size: 12px;
+    color: var(--accent3);
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    justify-content: center;
+  }
+
+  .rate-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent3);
+  }
+
+  /* Panel visibility */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Footer */
+  footer {
+    position: relative; z-index: 10;
+    text-align: center;
+    padding: 20px;
+    color: var(--muted);
+    font-size: 13px;
+    border-top: 1px solid var(--border);
+  }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .tabs { flex-wrap: wrap; justify-content: center; }
+    .tab { padding: 8px 14px; font-size: 13px; }
+    .input-row { grid-template-columns: 1fr; }
+    .card-header, .input-area { padding: 20px; }
+    .result-area { margin: 0 20px 20px; }
+    .convert-btn { margin: 0 20px 20px; width: calc(100% - 40px); }
+    h1 { letter-spacing: -1px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="bg-glow glow-1"></div>
+<div class="bg-glow glow-2"></div>
+
+<header>
+  <div class="logo-badge">
+    <div class="logo-dot"></div>
+    حوّل — محوّل الوحدات
+  </div>
+  <h1>حوّل أي شيء</h1>
+  <p class="subtitle">عملات · أوزان · مسافات · حرارة · توقيت</p>
+</header>
+
+<div class="tabs-wrapper">
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('currency', this)">
+      <span class="tab-icon">💱</span> عملات
+    </button>
+    <button class="tab" onclick="switchTab('weight', this)">
+      <span class="tab-icon">⚖️</span> أوزان
+    </button>
+    <button class="tab" onclick="switchTab('distance', this)">
+      <span class="tab-icon">📏</span> مسافات
+    </button>
+    <button class="tab" onclick="switchTab('temperature', this)">
+      <span class="tab-icon">🌡️</span> حرارة
+    </button>
+    <button class="tab" onclick="switchTab('time', this)">
+      <span class="tab-icon">🕐</span> توقيت
+    </button>
+  </div>
+</div>
+
+<div class="converter-wrapper">
+  <div class="converter-card">
+
+    <!-- Currency -->
+    <div class="panel active" id="panel-currency">
+      <div class="card-header">
+        <div class="section-icon">💱</div>
+        <span class="section-title">تحويل العملات</span>
+      </div>
+      <div class="input-area">
+        <div class="input-group">
+          <label>المبلغ</label>
+          <input type="number" id="cur-amount" placeholder="أدخل المبلغ" value="1" min="0">
+        </div>
+        <div class="input-group">
+          <label>من / إلى</label>
+          <div class="input-row">
+            <select id="cur-from"></select>
+            <select id="cur-to"></select>
+          </div>
+        </div>
+        <div class="swap-row">
+          <div class="swap-line"></div>
+          <button class="swap-btn" onclick="swapCurrency()" title="تبديل">⇄</button>
+          <div class="swap-line"></div>
+        </div>
+      </div>
+      <div class="result-area" id="cur-result">
+        <div class="result-label">النتيجة</div>
+        <div class="result-number" id="cur-result-num">—</div>
+        <div class="result-unit" id="cur-result-unit"></div>
+        <div class="rate-info" id="cur-rate-info" style="display:none">
+          <div class="rate-dot"></div>
+          <span id="cur-rate-text"></span>
+        </div>
+      </div>
+      <button class="convert-btn" onclick="convertCurrency()">تحويل الآن ✦</button>
+    </div>
+
+    <!-- Weight -->
+    <div class="panel" id="panel-weight">
+      <div class="card-header">
+        <div class="section-icon">⚖️</div>
+        <span class="section-title">تحويل الأوزان</span>
+      </div>
+      <div class="input-area">
+        <div class="input-group">
+          <label>القيمة</label>
+          <input type="number" id="wt-amount" placeholder="أدخل القيمة" value="1" min="0">
+        </div>
+        <div class="input-group">
+          <label>من / إلى</label>
+          <div class="input-row">
+            <select id="wt-from">
+              <option value="kg">كيلوغرام (kg)</option>
+              <option value="g">غرام (g)</option>
+              <option value="lb">باوند (lb)</option>
+              <option value="oz">أونصة (oz)</option>
+              <option value="ton">طن متري</option>
+            </select>
+            <select id="wt-to">
+              <option value="kg">كيلوغرام (kg)</option>
+              <option value="g">غرام (g)</option>
+              <option value="lb" selected>باوند (lb)</option>
+              <option value="oz">أونصة (oz)</option>
+              <option value="ton">طن متري</option>
+            </select>
+          </div>
+        </div>
+        <div class="swap-row">
+          <div class="swap-line"></div>
+          <button class="swap-btn" onclick="swapSelects('wt-from','wt-to')" title="تبديل">⇄</button>
+          <div class="swap-line"></div>
+        </div>
+      </div>
+      <div class="result-area">
+        <div class="result-label">النتيجة</div>
+        <div class="result-number" id="wt-result-num">—</div>
+        <div class="result-unit" id="wt-result-unit"></div>
+      </div>
+      <button class="convert-btn" onclick="convertWeight()">تحويل الآن ✦</button>
+    </div>
+
+    <!-- Distance -->
+    <div class="panel" id="panel-distance">
+      <div class="card-header">
+        <div class="section-icon">📏</div>
+        <span class="section-title">تحويل المسافات</span>
+      </div>
+      <div class="input-area">
+        <div class="input-group">
+          <label>القيمة</label>
+          <input type="number" id="dist-amount" placeholder="أدخل القيمة" value="1" min="0">
+        </div>
+        <div class="input-group">
+          <label>من / إلى</label>
+          <div class="input-row">
+            <select id="dist-from">
+              <option value="km">كيلومتر (km)</option>
+              <option value="m">متر (m)</option>
+              <option value="cm">سنتيمتر (cm)</option>
+              <option value="mm">مليمتر (mm)</option>
+              <option value="mi">ميل (mi)</option>
+              <option value="ft">قدم (ft)</option>
+              <option value="in">إنش (in)</option>
+            </select>
+            <select id="dist-to">
+              <option value="km">كيلومتر (km)</option>
+              <option value="m">متر (m)</option>
+              <option value="cm">سنتيمتر (cm)</option>
+              <option value="mm">مليمتر (mm)</option>
+              <option value="mi" selected>ميل (mi)</option>
+              <option value="ft">قدم (ft)</option>
+              <option value="in">إنش (in)</option>
+            </select>
+          </div>
+        </div>
+        <div class="swap-row">
+          <div class="swap-line"></div>
+          <button class="swap-btn" onclick="swapSelects('dist-from','dist-to')" title="تبديل">⇄</button>
+          <div class="swap-line"></div>
+        </div>
+      </div>
+      <div class="result-area">
+        <div class="result-label">النتيجة</div>
+        <div class="result-number" id="dist-result-num">—</div>
+        <div class="result-unit" id="dist-result-unit"></div>
+      </div>
+      <button class="convert-btn" onclick="convertDistance()">تحويل الآن ✦</button>
+    </div>
+
+    <!-- Temperature -->
+    <div class="panel" id="panel-temperature">
+      <div class="card-header">
+        <div class="section-icon">🌡️</div>
+        <span class="section-title">تحويل درجات الحرارة</span>
+      </div>
+      <div class="input-area">
+        <div class="input-group">
+          <label>درجة الحرارة</label>
+          <input type="number" id="temp-amount" placeholder="أدخل الدرجة" value="100">
+        </div>
+        <div class="input-group">
+          <label>من / إلى</label>
+          <div class="input-row">
+            <select id="temp-from">
+              <option value="C" selected>سيلسيوس (°C)</option>
+              <option value="F">فهرنهايت (°F)</option>
+              <option value="K">كلفن (K)</option>
+            </select>
+            <select id="temp-to">
+              <option value="C">سيلسيوس (°C)</option>
+              <option value="F" selected>فهرنهايت (°F)</option>
+              <option value="K">كلفن (K)</option>
+            </select>
+          </div>
+        </div>
+        <div class="swap-row">
+          <div class="swap-line"></div>
+          <button class="swap-btn" onclick="swapSelects('temp-from','temp-to')" title="تبديل">⇄</button>
+          <div class="swap-line"></div>
+        </div>
+      </div>
+      <div class="result-area">
+        <div class="result-label">النتيجة</div>
+        <div class="result-number" id="temp-result-num">—</div>
+        <div class="result-unit" id="temp-result-unit"></div>
+      </div>
+      <button class="convert-btn" onclick="convertTemperature()">تحويل الآن ✦</button>
+    </div>
+
+    <!-- Time -->
+    <div class="panel" id="panel-time">
+      <div class="card-header">
+        <div class="section-icon">🕐</div>
+        <span class="section-title">الوقت الآن حول العالم</span>
+      </div>
+      <div class="input-area">
+        <div class="input-group">
+          <label>المدينة / المنطقة الزمنية</label>
+          <div class="input-row">
+            <select id="time-from">
+              <option value="Asia/Baghdad">🇮🇶 بغداد</option>
+              <option value="America/New_York">🇺🇸 نيويورك</option>
+              <option value="America/Los_Angeles">🇺🇸 لوس أنجلوس</option>
+              <option value="Europe/London">🇬🇧 لندن</option>
+              <option value="Europe/Paris">🇫🇷 باريس</option>
+              <option value="Asia/Dubai">🇦🇪 دبي</option>
+              <option value="Asia/Riyadh">🇸🇦 الرياض</option>
+              <option value="Asia/Tokyo">🇯🇵 طوكيو</option>
+              <option value="Asia/Shanghai">🇨🇳 شنغهاي</option>
+              <option value="Australia/Sydney">🇦🇺 سيدني</option>
+            </select>
+            <select id="time-to">
+              <option value="Asia/Baghdad">🇮🇶 بغداد</option>
+              <option value="America/New_York" selected>🇺🇸 نيويورك</option>
+              <option value="America/Los_Angeles">🇺🇸 لوس أنجلوس</option>
+              <option value="Europe/London">🇬🇧 لندن</option>
+              <option value="Europe/Paris">🇫🇷 باريس</option>
+              <option value="Asia/Dubai">🇦🇪 دبي</option>
+              <option value="Asia/Riyadh">🇸🇦 الرياض</option>
+              <option value="Asia/Tokyo">🇯🇵 طوكيو</option>
+              <option value="Asia/Shanghai">🇨🇳 شنغهاي</option>
+              <option value="Australia/Sydney">🇦🇺 سيدني</option>
+            </select>
+          </div>
+        </div>
+        <div class="swap-row">
+          <div class="swap-line"></div>
+          <button class="swap-btn" onclick="swapSelects('time-from','time-to')" title="تبديل">⇄</button>
+          <div class="swap-line"></div>
+        </div>
+      </div>
+      <div class="result-area">
+        <div class="result-label">الوقت الحالي</div>
+        <div class="result-number" id="time-result-num" style="font-size:32px;">—</div>
+        <div class="result-unit" id="time-result-unit"></div>
+      </div>
+      <button class="convert-btn" onclick="convertTime()">عرض التوقيت ✦</button>
+    </div>
+
+  </div>
+</div>
+
+<footer>
+  <a href="https://t.me/SF8_9" target="_blank" style="color: var(--accent); text-decoration: none; font-size: 15px; font-weight: 500;">تواصل معنا</a>
+  <br><br>
+  حوّل · جميع الحقوق محفوظة © 2026
+</footer>
+
+<script>
+// Tab switching
+function switchTab(name, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  btn.classList.add('active');
+}
+
+// Swap helpers
+function swapSelects(id1, id2) {
+  const a = document.getElementById(id1);
+  const b = document.getElementById(id2);
+  const tmp = a.value;
+  a.value = b.value;
+  b.value = tmp;
+}
+
+function swapCurrency() {
+  swapSelects('cur-from', 'cur-to');
+}
+
+// Format numbers nicely
+function fmt(n) {
+  if (n === null || isNaN(n)) return '—';
+  if (Math.abs(n) >= 1000000) return (n / 1000000).toFixed(2) + 'M';
+  if (Math.abs(n) < 0.001 && n !== 0) return n.toExponential(4);
+  return parseFloat(n.toFixed(6)).toLocaleString('ar-EG');
+}
+
+// All currencies with flags and names
+const allCurrencies = [
+  // عملات رقمية
+  { code: 'BTC', name: '₿ بيتكوين', flag: '🟡' },
+  { code: 'ETH', name: 'Ξ إيثيريوم', flag: '🔷' },
+  { code: 'USDT', name: '₮ تيثر', flag: '🟢' },
+  { code: 'BNB', name: 'BNB بينانس', flag: '🟠' },
+  { code: 'XRP', name: 'XRP ريبل', flag: '🔵' },
+  { code: 'SOL', name: '◎ سولانا', flag: '🟣' },
+  { code: 'DOGE', name: 'Ð دوجكوين', flag: '🐕' },
+  // عملات عربية أولاً
+  { code: 'IQD', name: 'دينار عراقي', flag: '🇮🇶' },
+  { code: 'SAR', name: 'ريال سعودي', flag: '🇸🇦' },
+  { code: 'AED', name: 'درهم إماراتي', flag: '🇦🇪' },
+  { code: 'KWD', name: 'دينار كويتي', flag: '🇰🇼' },
+  { code: 'EGP', name: 'جنيه مصري', flag: '🇪🇬' },
+  { code: 'JOD', name: 'دينار أردني', flag: '🇯🇴' },
+  { code: 'LBP', name: 'ليرة لبنانية', flag: '🇱🇧' },
+  { code: 'QAR', name: 'ريال قطري', flag: '🇶🇦' },
+  { code: 'BHD', name: 'دينار بحريني', flag: '🇧🇭' },
+  { code: 'OMR', name: 'ريال عُماني', flag: '🇴🇲' },
+  { code: 'MAD', name: 'درهم مغربي', flag: '🇲🇦' },
+  { code: 'TND', name: 'دينار تونسي', flag: '🇹🇳' },
+  { code: 'DZD', name: 'دينار جزائري', flag: '🇩🇿' },
+  { code: 'LYD', name: 'دينار ليبي', flag: '🇱🇾' },
+  { code: 'SDG', name: 'جنيه سوداني', flag: '🇸🇩' },
+  { code: 'YER', name: 'ريال يمني', flag: '🇾🇪' },
+  { code: 'SYP', name: 'ليرة سورية', flag: '🇸🇾' },
+  // عملات عالمية رئيسية
+  { code: 'USD', name: 'دولار أمريكي', flag: '🇺🇸' },
+  { code: 'EUR', name: 'يورو', flag: '🇪🇺' },
+  { code: 'GBP', name: 'جنيه إسترليني', flag: '🇬🇧' },
+  { code: 'JPY', name: 'ين ياباني', flag: '🇯🇵' },
+  { code: 'CNY', name: 'يوان صيني', flag: '🇨🇳' },
+  { code: 'CHF', name: 'فرنك سويسري', flag: '🇨🇭' },
+  { code: 'CAD', name: 'دولار كندي', flag: '🇨🇦' },
+  { code: 'AUD', name: 'دولار أسترالي', flag: '🇦🇺' },
+  { code: 'NZD', name: 'دولار نيوزيلندي', flag: '🇳🇿' },
+  { code: 'SEK', name: 'كرونة سويدية', flag: '🇸🇪' },
+  { code: 'NOK', name: 'كرونة نرويجية', flag: '🇳🇴' },
+  { code: 'DKK', name: 'كرونة دنماركية', flag: '🇩🇰' },
+  { code: 'TRY', name: 'ليرة تركية', flag: '🇹🇷' },
+  { code: 'INR', name: 'روبية هندية', flag: '🇮🇳' },
+  { code: 'PKR', name: 'روبية باكستانية', flag: '🇵🇰' },
+  { code: 'BDT', name: 'تاكا بنغلاديشي', flag: '🇧🇩' },
+  { code: 'IDR', name: 'روبية إندونيسية', flag: '🇮🇩' },
+  { code: 'MYR', name: 'رينغيت ماليزي', flag: '🇲🇾' },
+  { code: 'SGD', name: 'دولار سنغافوري', flag: '🇸🇬' },
+  { code: 'THB', name: 'بات تايلاندي', flag: '🇹🇭' },
+  { code: 'VND', name: 'دونغ فيتنامي', flag: '🇻🇳' },
+  { code: 'PHP', name: 'بيزو فلبيني', flag: '🇵🇭' },
+  { code: 'KRW', name: 'وون كوري جنوبي', flag: '🇰🇷' },
+  { code: 'HKD', name: 'دولار هونغ كونغ', flag: '🇭🇰' },
+  { code: 'TWD', name: 'دولار تايواني', flag: '🇹🇼' },
+  { code: 'MXN', name: 'بيزو مكسيكي', flag: '🇲🇽' },
+  { code: 'BRL', name: 'ريال برازيلي', flag: '🇧🇷' },
+  { code: 'ARS', name: 'بيزو أرجنتيني', flag: '🇦🇷' },
+  { code: 'CLP', name: 'بيزو تشيلي', flag: '🇨🇱' },
+  { code: 'COP', name: 'بيزو كولومبي', flag: '🇨🇴' },
+  { code: 'PEN', name: 'سول بيروفي', flag: '🇵🇪' },
+  { code: 'RUB', name: 'روبل روسي', flag: '🇷🇺' },
+  { code: 'UAH', name: 'هريفنيا أوكرانية', flag: '🇺🇦' },
+  { code: 'PLN', name: 'زلوتي بولندي', flag: '🇵🇱' },
+  { code: 'CZK', name: 'كرونة تشيكية', flag: '🇨🇿' },
+  { code: 'HUF', name: 'فورنت مجري', flag: '🇭🇺' },
+  { code: 'RON', name: 'ليو روماني', flag: '🇷🇴' },
+  { code: 'ZAR', name: 'راند جنوب أفريقي', flag: '🇿🇦' },
+  { code: 'NGN', name: 'نيرة نيجيرية', flag: '🇳🇬' },
+  { code: 'KES', name: 'شلن كيني', flag: '🇰🇪' },
+  { code: 'GHS', name: 'سيدي غاني', flag: '🇬🇭' },
+  { code: 'ETB', name: 'بر إثيوبي', flag: '🇪🇹' },
+  { code: 'IRR', name: 'ريال إيراني', flag: '🇮🇷' },
+  { code: 'ILS', name: 'شيكل إسرائيلي', flag: '🇮🇱' },
+  { code: 'AFN', name: 'أفغاني', flag: '🇦🇫' },
+];
+
+// Fallback rates (USD base)
+const fallbackRates = {
+  USD: 1, EUR: 0.92, IQD: 1310, SAR: 3.75, AED: 3.67,
+  GBP: 0.79, TRY: 32.5, EGP: 47.5, KWD: 0.307, JPY: 157,
+  CNY: 7.24, CHF: 0.9, CAD: 1.36, AUD: 1.53, NZD: 1.63,
+  SEK: 10.4, NOK: 10.6, DKK: 6.89, INR: 83.4, PKR: 278,
+  BDT: 110, IDR: 15900, MYR: 4.72, SGD: 1.34, THB: 35.1,
+  VND: 24500, PHP: 55.8, KRW: 1330, HKD: 7.82, TWD: 31.9,
+  MXN: 17.2, BRL: 4.97, ARS: 870, CLP: 905, COP: 3900,
+  PEN: 3.71, RUB: 91, UAH: 37.5, PLN: 3.97, CZK: 22.8,
+  HUF: 355, RON: 4.57, ZAR: 18.6, NGN: 1450, KES: 130,
+  GHS: 12.1, ETB: 57, IRR: 42000, ILS: 3.67, AFN: 71,
+  JOD: 0.71, LBP: 89500, QAR: 3.64, BHD: 0.376, OMR: 0.385,
+  MAD: 9.98, TND: 3.11, DZD: 134, LYD: 4.85, SDG: 601,
+  YER: 250, SYP: 13000,
+  // Crypto (approximate USD values)
+  BTC: 0.000016, ETH: 0.00036, USDT: 1, BNB: 0.0016,
+  XRP: 1.85, SOL: 0.0065, DOGE: 6.25,
+};
+
+// Populate currency dropdowns
+function populateCurrencies() {
+  const from = document.getElementById('cur-from');
+  const to = document.getElementById('cur-to');
+  allCurrencies.forEach(c => {
+    const opt1 = new Option(`${c.flag} ${c.name} (${c.code})`, c.code);
+    const opt2 = new Option(`${c.flag} ${c.name} (${c.code})`, c.code);
+    if (c.code === 'IQD') opt1.selected = true;
+    if (c.code === 'USD') opt2.selected = true;
+    from.add(opt1);
+    to.add(opt2);
+  });
+}
+populateCurrencies();
+
+// Currency
+const cryptoCodes = ['BTC','ETH','USDT','BNB','XRP','SOL','DOGE'];
+
+async function convertCurrency() {
+  const amount = parseFloat(document.getElementById('cur-amount').value);
+  const from = document.getElementById('cur-from').value;
+  const to = document.getElementById('cur-to').value;
+  const resultNum = document.getElementById('cur-result-num');
+  const resultUnit = document.getElementById('cur-result-unit');
+  const rateInfo = document.getElementById('cur-rate-info');
+  const rateText = document.getElementById('cur-rate-text');
+
+  if (isNaN(amount)) { resultNum.textContent = 'أدخل مبلغاً'; return; }
+  if (from === to) {
+    resultNum.textContent = fmt(amount);
+    resultUnit.textContent = to;
+    return;
+  }
+
+  resultNum.innerHTML = '<div class="loading-dots"><span></span><span></span><span></span></div>';
+  resultUnit.textContent = '';
+  rateInfo.style.display = 'none';
+
+  const isCrypto = cryptoCodes.includes(from) || cryptoCodes.includes(to);
+
+  if (!isCrypto) {
+    // Try live fiat API
+    try {
+      const res = await fetch(`https://open.er-api.com/v6/latest/${from}`);
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      if (data.result !== 'success') throw new Error();
+      const rate = data.rates[to];
+      if (!rate) throw new Error();
+      const result = amount * rate;
+      resultNum.textContent = fmt(result);
+      resultUnit.textContent = to;
+      rateInfo.style.display = 'flex';
+      rateText.textContent = `1 ${from} = ${fmt(rate)} ${to} · سعر لحظي ✓`;
+      return;
+    } catch {}
+  }
+
+  // Fallback (fiat + crypto)
+  try {
+    const fromRate = fallbackRates[from];
+    const toRate = fallbackRates[to];
+    if (!fromRate || !toRate) throw new Error();
+    // Convert via USD
+    const inUSD = amount / fromRate;
+    const result = inUSD * toRate;
+    const rate = toRate / fromRate;
+    resultNum.textContent = fmt(result);
+    resultUnit.textContent = to;
+    rateInfo.style.display = 'flex';
+    const label = isCrypto ? '· سعر تقريبي (كريبتو)' : '· سعر تقريبي';
+    rateText.textContent = `1 ${from} = ${fmt(rate)} ${to} ${label}`;
+  } catch {
+    resultNum.textContent = '—';
+    resultUnit.textContent = 'عملة غير مدعومة';
+  }
+}
+
+// Weight
+const weightToKg = { kg: 1, g: 0.001, lb: 0.453592, oz: 0.0283495, ton: 1000 };
+function convertWeight() {
+  const amount = parseFloat(document.getElementById('wt-amount').value);
+  const from = document.getElementById('wt-from').value;
+  const to = document.getElementById('wt-to').value;
+  if (isNaN(amount)) return;
+  const inKg = amount * weightToKg[from];
+  const result = inKg / weightToKg[to];
+  document.getElementById('wt-result-num').textContent = fmt(result);
+  document.getElementById('wt-result-unit').textContent = to;
+}
+
+// Distance
+const distToM = { km: 1000, m: 1, cm: 0.01, mm: 0.001, mi: 1609.34, ft: 0.3048, in: 0.0254 };
+function convertDistance() {
+  const amount = parseFloat(document.getElementById('dist-amount').value);
+  const from = document.getElementById('dist-from').value;
+  const to = document.getElementById('dist-to').value;
+  if (isNaN(amount)) return;
+  const inM = amount * distToM[from];
+  const result = inM / distToM[to];
+  document.getElementById('dist-result-num').textContent = fmt(result);
+  document.getElementById('dist-result-unit').textContent = to;
+}
+
+// Temperature
+function convertTemperature() {
+  const amount = parseFloat(document.getElementById('temp-amount').value);
+  const from = document.getElementById('temp-from').value;
+  const to = document.getElementById('temp-to').value;
+  if (isNaN(amount)) return;
+  let inC;
+  if (from === 'C') inC = amount;
+  else if (from === 'F') inC = (amount - 32) * 5/9;
+  else inC = amount - 273.15;
+  let result;
+  if (to === 'C') result = inC;
+  else if (to === 'F') result = inC * 9/5 + 32;
+  else result = inC + 273.15;
+  document.getElementById('temp-result-num').textContent = fmt(result);
+  document.getElementById('temp-result-unit').textContent = '°' + to;
+}
+
+// Time
+function convertTime() {
+  const fromZone = document.getElementById('time-from').value;
+  const toZone = document.getElementById('time-to').value;
+  const now = new Date();
+  const fromTime = now.toLocaleTimeString('ar-EG', { timeZone: fromZone, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const toTime = now.toLocaleTimeString('ar-EG', { timeZone: toZone, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const toDate = now.toLocaleDateString('ar-EG', { timeZone: toZone, weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  document.getElementById('time-result-num').textContent = toTime;
+  document.getElementById('time-result-unit').textContent = toDate;
+}
+
+// Auto-convert on Enter
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    const active = document.querySelector('.panel.active').id;
+    if (active === 'panel-currency') convertCurrency();
+    else if (active === 'panel-weight') convertWeight();
+    else if (active === 'panel-distance') convertDistance();
+    else if (active === 'panel-temperature') convertTemperature();
+    else if (active === 'panel-time') convertTime();
+  }
+});
+</script>
+</body>
+</html>
